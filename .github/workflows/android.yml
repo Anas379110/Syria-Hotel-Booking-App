@@ -1,0 +1,49 @@
+name: Android APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Android scaffold
+        run: |
+          flutter create --platforms=android --project-name syria_hotels --org com.anas379110 .
+          rm -f test/widget_test.dart
+      - name: Allow internet access in the manifest
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' "$f" || sed -i 's#<manifest[^>]*>#&\n    <uses-permission android:name="android.permission.INTERNET"/>#' "$f"
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --release
+      - name: Name the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk ../Syria-Hotels.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Syria-Hotels-apk
+          path: Syria-Hotels.apk
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" ../Syria-Hotels.apk --repo "${GITHUB_REPOSITORY}" --title "Syria Hotels ${GITHUB_REF_NAME}" --notes "Android client for the Syria Hotel Booking service (Flutter). It talks to the live service over HTTPS. Signed with the Flutter debug key, so Android asks to allow installs from this source."
