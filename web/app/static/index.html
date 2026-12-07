@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Syria Hotel Booking</title>
+<meta property="og:title" content="Syria Hotel Booking"><meta property="og:description" content="Search hotels by city, price and rating, check room availability by date and book. Arabic and English."><meta property="og:image" content="https://raw.githubusercontent.com/Anas379110/Syria-Hotel-Booking-App/main/web/app/static/preview.png"><meta property="og:type" content="website">
+<style>body{font-family:system-ui;margin:0;background:#f5f4f0;color:#22262e}header{background:#2f5d50;color:#fff;padding:16px 24px;display:flex;justify-content:space-between}main{max-width:980px;margin:auto;padding:20px}
+.p{background:#fff;border-radius:10px;padding:16px;margin-bottom:14px}table{width:100%;border-collapse:collapse}td,th{text-align:start;padding:6px;border-bottom:1px solid #e8e6df;font-size:14px}
+input,select,button{padding:8px;font:inherit;margin:3px}button{background:#3b7d6b;color:#fff;border:0;border-radius:6px;cursor:pointer}small{color:#667}.ok{color:#1a7f37}.bad{color:#b42318}</style></head><body>
+<header><b id="t_title">Syria Hotel Booking</b><button onclick="sw()" id="lang">العربية</button></header><main>
+<div class="p"><b id="t_find">Find a hotel</b><br>
+<select id="city"><option value="">City</option></select>
+<input id="mp" type="number" placeholder="Max price / night" style="width:150px">
+<select id="mr"><option value="0">Any rating</option><option value="3">3+</option><option value="4">4+</option></select>
+<input id="ci" type="date"><input id="co" type="date"><select id="so"><option value="price">Price</option><option value="rating">Rating</option></select>
+<button onclick="go()" id="t_go">Search</button> <span id="msg"></span>
+<table id="res"></table><div id="empty"></div></div>
+<div class="p"><b id="t_book">Book</b><br><select id="hid"></select><input id="gn" placeholder="Guest name"><input id="rm" type="number" value="1" min="1" style="width:70px"><button onclick="bk()" id="t_bk">Book now</button><div id="bout"></div></div>
+<div class="p"><b id="t_chk">Your booking</b><br><input id="cd" placeholder="Booking code" style="width:140px"><button onclick="look()" id="t_look">Look up</button><button onclick="cx()" id="t_cx">Cancel</button><div id="cout"></div></div>
+<div class="p"><b id="t_staff">Staff: add a hotel</b> <small id="t_sn">(needs the staff token)</small><br><input id="tok" type="password" placeholder="staff token" style="width:130px">
+<input id="an" placeholder="Name"><input id="aa" placeholder="الاسم بالعربية"><input id="ac" placeholder="City" style="width:110px"><input id="ap" type="number" placeholder="Price" style="width:90px"><input id="ar" type="number" step="0.1" placeholder="Rating" style="width:80px"><input id="am" type="number" placeholder="Rooms" style="width:80px"><button onclick="ah()" id="t_add">Add</button></div>
+</main><script>
+const T={en:{title:'Syria Hotel Booking',find:'Find a hotel',go:'Search',book:'Book',bk:'Book now',chk:'Your booking',look:'Look up',cx:'Cancel',staff:'Staff: add a hotel',sn:'(needs the staff token)',add:'Add',empty:'No hotels match. The catalog is filled by staff.',lang:'العربية',night:'/ night',map:'Map'},
+ar:{title:'حجز فنادق سوريا',find:'ابحث عن فندق',go:'بحث',book:'احجز',bk:'احجز الآن',chk:'حجزك',look:'استعلام',cx:'إلغاء',staff:'الموظفون: إضافة فندق',sn:'(يتطلب توكن الموظف)',add:'إضافة',empty:'لا توجد فنادق مطابقة. يضيف الموظفون الفنادق إلى الفهرس.',lang:'English',night:'/ ليلة',map:'الخريطة'}};
+let L='en';const $=i=>document.getElementById(i);
+function tr(){const d=T[L];document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';for(const k of ['title','find','go','book','bk','chk','look','cx','staff','sn','add'])$('t_'+k).textContent=d[k];$('lang').textContent=d.lang;go()}
+function sw(){L=L=='en'?'ar':'en';tr()}
+const say=(ok,m)=>{$('msg').textContent=m;$('msg').className=ok?'ok':'bad'};
+async function go(){const p=new URLSearchParams({sort:so.value,min_rating:mr.value});if(city.value)p.set('city',city.value);if(mp.value)p.set('max_price',mp.value);if(ci.value&&co.value){p.set('check_in',ci.value);p.set('check_out',co.value)}
+const r=await fetch('/api/hotels?'+p);const d=await r.json();if(!r.ok){say(0,d.detail);return}say(1,'');
+const cs=await (await fetch('/api/cities')).json();const cur=city.value;city.innerHTML='<option value="">'+(L=='ar'?'المدينة':'City')+'</option>'+cs.map(c=>`<option>${c}</option>`).join('');city.value=cur;
+res.innerHTML=d.length?d.map(h=>`<tr><td>${L=='ar'&&h.name_ar?h.name_ar:h.name}</td><td>${h.city}</td><td>${h.price} ${T[L].night}</td><td>★ ${h.rating}</td><td>${h.free_rooms??h.rooms}</td><td>${h.map?`<a href="${h.map}" target="_blank" rel="noopener">${T[L].map}</a>`:''}</td></tr>`).join(''):'';
+empty.textContent=d.length?'':T[L].empty;hid.innerHTML=d.map(h=>`<option value="${h.id}">${h.name}</option>`).join('')}
+async function bk(){const r=await fetch('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hotel_id:+hid.value,guest:gn.value,check_in:ci.value,check_out:co.value,rooms:+rm.value})});const d=await r.json();bout.textContent=r.ok?`Code ${d.code} · ${d.nights} nights · total ${d.total}`:d.detail;bout.className=r.ok?'ok':'bad';go()}
+async function look(){const r=await fetch('/api/bookings/'+cd.value);const d=await r.json();cout.textContent=r.ok?`${d.hotel} · ${d.check_in} → ${d.check_out} · ${d.status}`:d.detail}
+async function cx(){const r=await fetch(`/api/bookings/${cd.value}/cancel`,{method:'POST'});const d=await r.json();cout.textContent=r.ok?d.status:d.detail;go()}
+async function ah(){const r=await fetch('/api/hotels',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':tok.value},body:JSON.stringify({name:an.value,name_ar:aa.value,city:ac.value,price:+ap.value,rating:+ar.value||0,rooms:+am.value})});const d=await r.json();say(r.ok,r.ok?'added':(d.detail&&d.detail.length?'invalid input':d.detail));go()}
+tr();</script></body></html>

@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_DB: hotels, POSTGRES_USER: hotels, POSTGRES_PASSWORD: change-me}
+  web:
+    build: ./web
+    environment:
+      DATABASE_URL: postgresql://hotels:change-me@db:5432/hotels
+      ADMIN_TOKEN: change-me-locally
+    ports: ["8000:8000"]
+    depends_on: [db]
